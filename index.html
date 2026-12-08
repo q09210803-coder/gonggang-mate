@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공강메이트</title>
+<meta name="claude:search" content="공강 시간에 같은 학교 학생끼리 밥·카페·스터디·운동 모임을 열고 참여하는 캠퍼스 번개 모임 모바일 앱. 학생 인증, 시간표처럼 흐르는 홈 타임라인, 남은 자리가 점선 동그라미로 보이는 모임 상세, 모임 열기, 실시간 단톡방, 출석률과 매너 온도가 있는 프로필까지 6개 화면이 작동한다. 코랄과 하늘색 톤의 스마트폰 프레임으로 그려지고 설득 심리학 5원칙 표시 레이어를 켤 수 있다. 밥약, 혼밥 탈출, 스터디 매칭 앱.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE: 친구가 "밥 먹을래?" 하고 툭 묻는 느낌 — 가볍고 따뜻하게
+   IDEA: 오늘 시간표 한 장. 모임이 수업처럼 시간 칸에 꽂히고, 빈자리는 점선 동그라미로 비어 있다
+   PICTURE: 390×844 폰 프레임 안에서 작동하는 앱 자체
+   COLOUR/TYPE: 웜 코랄 #FF6B3D 메인, 스카이 #38BDF8 보조, 잉크 네이비 / Pretendard
+   LAYOUT: 왼쪽 기획 노트(6화면·심리학 범례), 오른쪽 폰. 600px 미만은 앱이 화면 전체 */
+:root{color-scheme:light dark;--main:#FF6B3D;--main2:light-dark(#FFF1EB,#3A1F16);--sky:#38BDF8;--sky2:light-dark(#E6F6FE,#0F2A3A);
+--bg:light-dark(#FBF6F2,#0F1020);--app:light-dark(#FAF7F4,#13142A);--card:light-dark(#fff,#1D1E36);
+--ink:light-dark(#1B1F3B,#EEEEF7);--sub:light-dark(#6E6F86,#A0A2BC);--line:light-dark(#EDE7E2,#2C2E4A);--ok:#12A66A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,4vw,64px);max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px);align-items:start}
+.note h1{font-size:clamp(32px,4vw,46px);line-height:1.08;margin:0 0 10px;letter-spacing:-.02em}
+.note .lead{color:var(--sub);margin:0 0 26px;max-width:46ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 18px 14px;margin-bottom:16px}
+.panel h2{font-size:16px;margin:0 0 10px}
+.jump{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.jump button{display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;background:var(--app);min-height:44px;font-size:14px}
+.jump button b{flex:none;width:24px;height:24px;border-radius:8px;background:var(--main);color:#fff;display:grid;place-items:center;font-size:12px}
+.jump button.on{background:var(--main2)}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px}
+.legend li{display:flex;gap:10px;align-items:baseline}.legend i{flex:none;width:10px;height:10px;border-radius:3px;background:var(--pc)}.legend span{color:var(--sub)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+.tog{width:48px;height:28px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}
+.tog[aria-pressed=true]{background:var(--main)}.tog[aria-pressed=true]::after{left:23px}
+.dbs{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--sub)}
+.dot{width:8px;height:8px;border-radius:50%;background:#bbb;flex:none}.dot.live{background:var(--ok);box-shadow:0 0 0 4px #12A66A22}.dot.mock{background:#F59E0B}
+@media(max-width:960px){.stage{grid-template-columns:1fr;justify-items:center}.note{order:2;width:100%;max-width:640px}}
+</style>
+<div class="stage">
+  <aside class="note">
+    <h1>공강메이트</h1>
+    <p class="lead">공강 시간에 같은 학교 학생끼리 밥 한 끼, 스터디 한 시간. 모임을 열고, 빈자리에 쏙 들어가는 캠퍼스 번개 앱이에요.</p>
+    <div class="panel"><h2>6개 화면 바로가기</h2><div class="jump" id="jump"></div></div>
+    <div class="panel">
+      <h2>설득 심리학 레이어</h2>
+      <ul class="legend">
+        <li style="--pc:#4F46E5"><i></i><div><b>① 사전설득</b> <span>· 첫 문장, 모임 열기 프레이밍</span></div></li>
+        <li style="--pc:#0EA5E9"><i></i><div><b>② 사회적 증거</b> <span>· 참여자 동그라미, 오늘 참여 인원</span></div></li>
+        <li style="--pc:#8B5CF6"><i></i><div><b>③ 다원적 무지</b> <span>· "혼밥 싫은 건 너만이 아니에요"</span></div></li>
+        <li style="--pc:#FF6B3D"><i></i><div><b>④ 희소성·FOMO</b> <span>· 남은 자리, 시작 카운트다운</span></div></li>
+        <li style="--pc:#12A66A"><i></i><div><b>⑤ 반론 처리</b> <span>· 어색함·노쇼·안전 FAQ, 출석률</span></div></li>
+      </ul>
+      <div class="sw"><span>앱 화면 위에 원칙 표시하기</span><button class="tog" id="psyT" aria-pressed="false" aria-label="심리학 레이어 표시"></button></div>
+    </div>
+    <div class="panel dbs"><span class="dot" id="dbDot"></span><span id="dbTxt">데이터 연결 중…</span></div>
+  </aside>
+<style>
+.phone{width:390px;height:844px;border-radius:52px;border:11px solid #17182B;background:var(--app);position:relative;overflow:hidden;box-shadow:0 40px 80px -30px #8a3a1a55;display:flex;flex-direction:column}
+.sbar{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 28px 0;font-size:14px;font-weight:600;background:var(--card)}
+.sbar .isl{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:112px;height:30px;border-radius:20px;background:#17182B}
+.scr{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none}.scr::-webkit-scrollbar{display:none}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 6px 22px}
+.tabs button{display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--sub);min-height:48px;padding-top:4px}
+.tabs button svg{width:24px;height:24px}.tabs button.on{color:var(--main);font-weight:700}
+.tabs .plus span{width:44px;height:44px;margin-top:-14px;border-radius:16px;background:var(--main);display:grid;place-items:center;color:#fff;box-shadow:0 8px 18px -6px #FF6B3D99}
+@media(max-width:600px){.stage{padding:0;display:block}.phone{width:100%;height:100dvh;border:0;border-radius:0;box-shadow:none}.sbar{display:none}.tabs{padding-bottom:max(8px,env(safe-area-inset-bottom))}.note{padding:32px 16px}}
+.hd{position:sticky;top:0;z-index:4;background:var(--card);display:flex;align-items:center;gap:8px;padding:10px 16px;min-height:56px;border-bottom:1px solid var(--line)}
+.hd h3{font-size:19px;margin:0;flex:1}
+.ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}.ib svg{width:22px;height:22px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:16px;background:var(--main);color:#fff;font-weight:700;font-size:16px;width:100%;padding:0 16px;white-space:nowrap}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn.sky{background:#0E8BC6}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:20px;height:20px;flex:none}
+.fld{display:block;margin-bottom:14px}.fld>span{display:block;font-size:13px;font-weight:600;color:var(--sub);margin-bottom:6px}
+.inp{width:100%;min-height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:12px 14px;font-size:16px}.inp:focus{border-color:var(--main);outline:none}
+textarea.inp{min-height:88px;resize:vertical}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.chips::-webkit-scrollbar{display:none}
+.chipw{display:flex;flex-wrap:wrap;gap:8px}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.bdg{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.bdg.hot{background:var(--main);color:#fff}.bdg.ver{background:var(--sky2);color:#0B6E9E}.bdg.gr{background:var(--app);color:var(--sub)}.bdg.ok{background:#E3F7EE;color:#0B7A4D}
+.sample{font-size:12px;color:var(--sub);text-align:center;padding:10px 16px 18px}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;z-index:30;background:#1B1F3B;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 10px 30px #0004;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}.toast.show{opacity:1;transform:none}
+.msg{font-size:13px;margin:8px 0 0;min-height:20px}.msg.err{color:#D9342B}.msg.ok{color:var(--ok)}
+.empty{text-align:center;padding:36px 24px;color:var(--sub)}.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+/* 아바타 */
+.avs{display:flex;align-items:center}.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;border:2px solid var(--card);margin-left:-8px;flex:none}
+.avs .av:first-child{margin-left:0}.av.empty{background:transparent;border:2px dashed light-dark(#D6CCC4,#4A4C6A);color:var(--sub)}
+.av.me{box-shadow:0 0 0 2px var(--main)}
+[data-p="1"]{--pc:#4F46E5}[data-p="2"]{--pc:#0EA5E9}[data-p="3"]{--pc:#8B5CF6}[data-p="4"]{--pc:#FF6B3D}[data-p="5"]{--pc:#12A66A}
+.psy [data-p]{outline:2px dashed var(--pc);outline-offset:3px;position:relative}
+.psy [data-p]::before{content:attr(data-pl);position:absolute;top:-11px;right:6px;z-index:6;font-size:10.5px;font-weight:700;line-height:1;background:var(--pc);color:#fff;padding:4px 7px;border-radius:7px;white-space:nowrap}
+</style>
+<div class="phone" id="phone">
+  <div class="sbar"><span id="clock">9:41</span><span class="isl"></span><span>5G ▮</span></div>
+  <main class="scr" id="view" aria-live="polite"></main>
+  <nav class="tabs" id="tabs" aria-label="하단 탭"></nav>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+</div>
+<style>
+/* 1 온보딩 */
+.onb{min-height:100%;display:flex;flex-direction:column;background:linear-gradient(170deg,#FF6B3D 0%,#FF8A4C 44%,var(--app) 44.2%)}
+.onb .top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;color:#fff}
+.onb .logo{font-weight:800;font-size:17px;display:flex;gap:8px;align-items:center;white-space:nowrap}.onb .logo svg{width:22px;height:22px}
+.onb .skip{color:#fff;font-size:14px;padding:8px 12px;border-radius:10px;background:#ffffff2e;min-height:36px}
+.hero{color:#fff;padding:4px 22px 0}
+.hero h2{font-size:30px;line-height:1.18;margin:4px 0 8px;letter-spacing:-.02em}
+.hero p{margin:0;opacity:.9;font-size:15px}
+.hero svg{display:block;margin:10px auto -6px;width:100%;max-width:310px;height:auto}
+.vcard{margin:0 16px;background:var(--card);border-radius:24px;padding:20px 18px 12px;box-shadow:0 20px 40px -24px #8a3a1a66}
+.vcard .row{display:grid;gap:8px}.vcard .row .btn{min-height:48px;font-size:15px}
+.suffix{position:relative}.suffix .inp{padding-right:100px}.suffix em{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--sub)}
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.otp input{text-align:center;font-size:22px;font-weight:700;min-height:54px;padding:0}
+.pi{margin:12px 16px 0;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:14px}
+.pi b{font-size:22px;color:var(--main);flex:none}
+.onb .foot{height:24px}
+</style>
+<style>
+/* 2 홈 */
+.hhd{background:var(--card);padding:12px 16px;position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line)}
+.hhd .r1{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.hhd h3{margin:0;font-size:21px;letter-spacing:-.01em}.hhd .now{color:var(--sub);font-size:14px;white-space:nowrap}
+.pulse{margin:12px 16px 2px;display:flex;align-items:center;gap:12px;background:var(--main2);border-radius:16px;padding:12px 14px;font-size:14px}
+.pulse b{color:var(--main)}
+.grp{padding:18px 16px 6px;font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.grp small{font-weight:500;color:var(--sub);font-size:13px}
+.tl{padding:0 16px;display:grid;gap:10px}
+.mt{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;text-align:left;width:100%}
+.mt .tm{padding-top:12px;text-align:right}.mt .tm b{display:block;font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.mt .tm small{font-size:12px;color:var(--sub);white-space:nowrap}
+.mt .cd{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--cc);border-radius:16px;padding:12px 14px;display:grid;gap:6px;transition:transform .15s}
+.mt:active .cd{transform:scale(.985)}
+.mt .t1{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mt .ti{font-weight:700;font-size:16px;line-height:1.3}
+.mt .pl{font-size:13px;color:var(--sub)}
+.mt .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mt .left{font-size:13px;font-weight:700;white-space:nowrap}.mt .left.hot{color:var(--main)}
+.mt.full .cd{opacity:.6}
+.cat{font-size:12px;font-weight:700;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,var(--cc) 14%,transparent);color:var(--cc)}
+</style>
+<style>
+/* 3 상세 */
+.dtop{padding:12px 16px 22px;color:#fff;background:var(--cc);position:relative;overflow:hidden}
+.dtop .ib{background:#ffffff2e;color:#fff}
+.dtop svg.deco{position:absolute;right:-20px;bottom:-30px;width:170px;height:170px;opacity:.22}
+.dtop h2{font-size:24px;line-height:1.25;margin:12px 0 6px;letter-spacing:-.01em;position:relative;max-width:90%}
+.dtop .when{font-size:15px;opacity:.95;position:relative}
+.seats{margin:-14px 16px 0;position:relative;background:var(--card);border-radius:20px;padding:16px;box-shadow:0 16px 30px -22px #0007;border:1px solid var(--line)}
+.seats .st{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.seats .st b{font-size:22px}.seats .st b em{font-style:normal;color:var(--main)}
+.sg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.seat{display:grid;justify-items:center;gap:4px;font-size:11px;color:var(--sub);text-align:center}
+.seat .av{width:44px;height:44px;margin:0;font-size:15px}
+.seat span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdn{margin-top:12px;display:flex;align-items:center;gap:10px;background:var(--main2);color:light-dark(#B43C12,#FFB59A);border-radius:12px;padding:10px 12px;font-size:14px}
+.cdn b{font-variant-numeric:tabular-nums}
+.box{margin:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.box h5{margin:0 0 10px;font-size:15px}
+.host{display:flex;gap:12px;align-items:center}.host .av{width:44px;height:44px;margin:0;font-size:15px}
+.host .nm{font-weight:700}.host .sb{font-size:13px;color:var(--sub)}
+.desc{white-space:pre-wrap;margin:10px 0 0}
+.zmap{display:block;width:100%;height:auto;border-radius:12px}
+.faq details{border-top:1px solid var(--line);padding:10px 0}.faq details:first-of-type{border:0}
+.faq summary{cursor:pointer;font-weight:600;font-size:15px;list-style:none;display:flex;justify-content:space-between;min-height:28px;align-items:center}
+.faq summary::after{content:"＋";color:var(--sub)}.faq details[open] summary::after{content:"－"}.faq p{margin:6px 0 0;font-size:14px;color:var(--sub)}
+.cta{position:sticky;bottom:0;z-index:4;display:flex;gap:10px;background:var(--card);border-top:1px solid var(--line);padding:12px 16px}
+</style>
+<style>
+/* 4 모임 열기 */
+.form{padding:16px}
+.pre{background:linear-gradient(120deg,#FF6B3D,#FF9A5A);color:#fff;border-radius:18px;padding:16px;margin-bottom:16px}
+.pre b{display:block;font-size:17px;margin-bottom:2px}.pre span{font-size:14px;opacity:.92}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.slots button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14px;font-variant-numeric:tabular-nums}
+.slots button.on{background:var(--main);color:#fff;border-color:var(--main)}.slots button:disabled{opacity:.3}
+.step{display:flex;align-items:center;gap:14px}
+.step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px;font-weight:700}
+.step b{font-size:22px;min-width:3ch;text-align:center}
+.prev{margin:4px 0 12px;font-size:13px;color:var(--sub)}
+</style>
+<style>
+/* 5 단톡 */
+.crow{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left;background:var(--card)}
+.crow .ic{width:46px;height:46px;border-radius:14px;background:var(--cc);display:grid;place-items:center;color:#fff;flex:none}.crow .ic svg{width:24px;height:24px}
+.crow .tx{flex:1}.crow .tx b{display:block;font-size:15px}.crow .tx span{font-size:13px;color:var(--sub)}
+.chat{display:flex;flex-direction:column;min-height:100%}
+.cinfo{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:13px;color:var(--sub);width:100%;text-align:left}
+.msgs{flex:1;padding:14px;display:flex;flex-direction:column;gap:6px}
+.mrow{display:flex;gap:8px;align-items:flex-end}.mrow .av{margin:0;width:28px;height:28px;font-size:11px}
+.mrow.me{justify-content:flex-end}
+.bub{max-width:74%;padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.mrow.me .bub{background:var(--main);color:#fff;border-bottom-right-radius:6px}
+.mrow.you .bub{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.who{font-size:11px;color:var(--sub);margin:6px 0 0 36px}
+.sys{align-self:center;font-size:12px;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 10px;text-align:center}
+.quick{display:flex;gap:6px;overflow-x:auto;padding:6px 14px;scrollbar-width:none}.quick::-webkit-scrollbar{display:none}
+.quick button{flex:none;font-size:13px;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);min-height:36px}
+.compose{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 12px;background:var(--card);border-top:1px solid var(--line)}
+.compose .inp{min-height:44px;border-radius:22px;padding:8px 16px}
+.compose .send{width:44px;height:44px;border-radius:50%;background:var(--main);color:#fff;display:grid;place-items:center;flex:none}.compose .send svg{width:20px}
+</style>
+<style>
+/* 6 프로필 */
+.pf{background:var(--card);padding:20px 16px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center}
+.pf .av{width:60px;height:60px;font-size:20px;margin:0}.pf h2{margin:0;font-size:20px}.pf .em{font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+.pf .bs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.temp{margin:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.temp .t{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.temp .big{font-size:40px;font-weight:800;color:var(--main);line-height:1;font-variant-numeric:tabular-nums}
+.temp .rate{text-align:right}.temp .rate b{font-size:26px;color:var(--ok)}
+.bar{height:12px;border-radius:99px;background:var(--app);overflow:hidden;margin:12px 0 8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#38BDF8,#FF6B3D);border-radius:99px;transition:width .6s}
+.temp ul{margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:var(--sub);display:grid;gap:4px}.temp li{display:flex;justify-content:space-between;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 16px;background:var(--card);border-radius:18px;border:1px solid var(--line)}
+.stats div{text-align:center;padding:14px 4px}.stats b{display:block;font-size:20px}.stats span{font-size:12px;color:var(--sub)}
+.sec{padding:18px 16px 8px;font-size:16px;font-weight:800}
+.hist{padding:0 16px;display:grid;gap:8px}
+.hrow{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;width:100%;text-align:left}
+.hrow .ic{width:40px;height:40px;border-radius:12px;background:var(--cc);display:grid;place-items:center;color:#fff;flex:none}.hrow .ic svg{width:20px;height:20px}
+.hrow .tx{flex:1}.hrow .tx b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hrow .tx span{color:var(--sub);font-size:13px}
+.set{margin:12px 16px 24px;background:var(--card);border-radius:18px;border:1px solid var(--line)}
+.set>*{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 16px;min-height:52px;border-top:1px solid var(--line);font-size:15px;text-align:left}.set>*:first-child{border:0}
+</style>
+<script>
+{
+/* ===== Supabase 설정 (교안 Step 5~6) =====
+   Supabase Project Settings → API 의 Project URL / anon public key 를 따옴표 안에 공백 없이 붙여 넣으세요.
+   비워 두면(YOUR_...) 앱은 목업 모드로 정상 작동합니다. */
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+/* ---------- 상수 ---------- */
+const CATS={'밥':'#FF6B3D','카페':'#B7791F','스터디':'#4F7CFF','운동':'#10B981','과제':'#8B5CF6'};
+const ZONES=['학생식당','도서관 1층','학생회관 카페','7호관 라운지','체육관','정문 앞','후문 거리'];
+const MOODS=['조용히 집중','말 많이 해도 OK','처음 와도 환영','같은 과 환영','빨리 먹고 헤어져요'];
+const DEPTS=['기계과','기계설계과','전기정보과','전자과','컴퓨터시스템공학과','컴퓨터정보공학과','산업경영과','건축과','항공기계과','디지털마케팅과','기타'];
+const PL={1:'① 사전설득',2:'② 사회적 증거',3:'③ 다원적 무지',4:'④ FOMO',5:'⑤ 반론 처리'};
+const P=n=>`data-p="${n}" data-pl="${PL[n]}"`;
+const SCREENS=[['onb','온보딩·인증'],['home','홈 타임라인'],['detail','모임 상세'],['make','모임 열기'],['chat','단톡방'],['profile','프로필·매너']];
+const fm=(nick,dept)=>({id:'f_'+nick,nick,dept});
+/* 목업 모드용 샘플 (공유 DB에 연결되지 않을 때만 사용). daily_time 모임은 매일 그 시각에 반복되는 시연용 샘플 */
+const MOCK=[
+ {id:'s1',title:'학식 같이 먹을 사람, 오늘 돈까스래요',category:'밥',campus_zone:'학생식당',daily_time:'12:00',duration_min:40,capacity:4,host_name:'기계과 23학번',host_id:'seed',mood_tags:['말 많이 해도 OK','처음 와도 환영'],description:'3교시 끝나고 바로 가요. 줄 서기 전에 2층 창가 쪽에 자리 잡을게요.',members:[fm('기계과 23학번','기계과'),fm('전자과 24학번','전자과')]},
+ {id:'s2',title:'공업수학 기말 범위 같이 풀어요',category:'스터디',campus_zone:'도서관 1층',daily_time:'13:30',duration_min:90,capacity:5,host_name:'기계설계과 22학번',host_id:'seed',mood_tags:['조용히 집중','같은 과 환영'],description:'라플라스 변환 단원 위주로 기출 풀이해요. 모르는 거 서로 물어봐요.',members:[fm('기계설계과 22학번','기계설계과'),fm('기계과 23학번','기계과'),fm('항공기계과 23학번','항공기계과')]},
+ {id:'s3',title:'공강 2시간, 카페에서 과제 같이 해요',category:'카페',campus_zone:'학생회관 카페',daily_time:'15:00',duration_min:120,capacity:3,host_name:'디지털마케팅과 24학번',host_id:'seed',mood_tags:['조용히 집중'],description:'각자 과제하는 모각작이에요. 말 안 걸어도 돼요.',members:[fm('디지털마케팅과 24학번','디지털마케팅과'),fm('산업경영과 23학번','산업경영과')]},
+ {id:'s4',title:'체육관 배드민턴 2:2 한 판',category:'운동',campus_zone:'체육관',daily_time:'16:30',duration_min:60,capacity:4,host_name:'전기정보과 22학번',host_id:'seed',mood_tags:['처음 와도 환영'],description:'라켓 2개 여분 있어요. 운동화만 챙겨 오세요.',members:[fm('전기정보과 22학번','전기정보과'),fm('컴퓨터정보공학과 23학번','컴퓨터정보공학과'),fm('건축과 24학번','건축과')]},
+ {id:'s5',title:'혼밥 탈출, 후문 국밥 저녁',category:'밥',campus_zone:'후문 거리',daily_time:'18:30',duration_min:50,capacity:4,host_name:'컴퓨터시스템공학과 23학번',host_id:'seed',mood_tags:['빨리 먹고 헤어져요','처음 와도 환영'],description:'야간 수업 전에 든든하게 먹어요. 더치페이!',members:[fm('컴퓨터시스템공학과 23학번','컴퓨터시스템공학과')]},
+ {id:'s6',title:'캡스톤 회로도 같이 봐줄 사람',category:'과제',campus_zone:'7호관 라운지',daily_time:'10:30',duration_min:60,capacity:3,host_name:'전자과 22학번',host_id:'seed',mood_tags:['같은 과 환영'],description:'아두이노 센서 회로인데 전원부가 자꾸 불안정해요. 커피 살게요.',members:[fm('전자과 22학번','전자과')]}
+];
+/* ---------- 상태 ---------- */
+const ls={get(k,d){try{const v=localStorage.getItem('ggm_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ggm_'+k,JSON.stringify(v))}catch(e){}}};
+const S={screen:'onb',me:ls.get('me',null),meets:[],mode:'loading',cat:'전체',sel:null,chatId:null,msgs:[],psy:false,draft:{cap:4,moods:[]},otp:null,reqs:[]};
+let db=null,sb=null,uid=ls.get('uid',null),unsub=null,msgUnsub=null,localMsgs=ls.get('msgs',{});
+if(!uid){uid='u'+Math.random().toString(36).slice(2,10);ls.set('uid',uid)}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const byId=id=>S.meets.find(x=>x.id===id);
+/* ---------- 모임 시간 계산 ---------- */
+function occ(m){ // 이번 회차 시작 시각과 날짜
+ if(m.daily_time){const[h,mi]=String(m.daily_time).split(':').map(Number);const d=new Date();d.setHours(h,mi||0,0,0);
+  if(d.getTime()+(m.duration_min||60)*6e4<Date.now())d.setDate(d.getDate()+1);return{start:d,on:dstr(d)}}
+ const d=new Date(m.start_at);return{start:d,on:null}}
+function members(m){const o=occ(m).on;return(Array.isArray(m.members)?m.members:[]).filter(x=>x&&(!x.on||!o||x.on===o))}
+const isIn=m=>members(m).some(x=>x.id===uid);
+const ended=m=>{const{start}=occ(m);return start.getTime()+(m.duration_min||60)*6e4<Date.now()};
+const relDay=d=>{const t=new Date();t.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const k=Math.round((x-t)/864e5);return k===0?'오늘':k===1?'내일':k===-1?'어제':`${d.getMonth()+1}/${d.getDate()}`};
+function until(d){const s=Math.round((d-Date.now())/1e3);if(s<=0)return'진행 중';const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}시간 ${m}분 뒤`:`${m}분 뒤`}
+/* ---------- 아이콘 ---------- */
+const I={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',plus:'<path d="M12 5v14M5 12h14"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',back:'<path d="M15 5l-7 7 7 7"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',pin:'<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+ '밥':'<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4"/>','카페':'<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2"/>','스터디':'<path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z"/><path d="M20 5h-7v15"/><path d="M20 5v13h-7"/>','운동':'<circle cx="12" cy="12" r="8"/><path d="M4.5 9c4 1 11 1 15 0M4.5 15c4-1 11-1 15 0"/>','과제':'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>'};
+const ic=(n,f)=>`<svg viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]||''}</svg>`;
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+const av=(p,cls='')=>`<span class="av ${cls} ${p.id===uid?'me':''}" style="background:hsl(${hue(p.dept||p.nick)} 62% 52%)" title="${esc(p.nick)}">${esc((p.dept||p.nick||'?').slice(0,1))}</span>`;
+function avStack(m,max=6){const ms=members(m),cap=Number(m.capacity)||4;const shown=ms.slice(0,max).map(p=>av(p)).join('');const empty=Math.max(0,Math.min(cap,max)-Math.min(ms.length,max));
+ return`<span class="avs">${shown}${'<span class="av empty">+</span>'.repeat(empty)}</span>`}
+/* ---------- 공통 ---------- */
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)};
+const saveLocal=()=>{ls.set('me',S.me);ls.set('msgs',localMsgs)};
+const demoUser=()=>({email:'202312045@itc.ac.kr',sid:'202312045',dept:'컴퓨터정보공학과',nick:'컴퓨터정보공학과 23학번',verified:true});
+function go(s,opt={}){if(s!=='onb'&&!S.me){S.me=demoUser();saveLocal()}
+ if(opt.id)S.sel=opt.id;if(s==='detail'&&!S.sel)S.sel=(upcoming()[0]||S.meets[0]||{}).id;
+ if(s==='chat'){const want=opt.chat??(opt.fromJump?(mine()[0]||{}).id||null:null);openChat(want)}
+ S.screen=s;render();$('#view').scrollTop=0}
+function tabs(){const s=S.screen,t=$('#tabs');if(s==='onb'||s==='detail'||(s==='chat'&&S.chatId)){t.style.display='none';return}t.style.display='';
+ const b=(k,l,i,c='')=>`<button data-go="${k}" class="${c} ${s===k?'on':''}" aria-label="${l}">${c?`<span>${ic(i)}</span>`:ic(i,false)}${l}</button>`;
+ t.innerHTML=b('home','홈','home')+b('mine','내 모임','cal')+b('make','모임 열기','plus','plus')+b('chat','단톡','chat')+b('profile','MY','user')}
+const upcoming=()=>S.meets.filter(m=>!ended(m)).sort((a,b)=>occ(a).start-occ(b).start);
+const mine=()=>upcoming().filter(isIn);
+/* ---------- 백엔드: Supabase / claude 공유 DB / 목업 ---------- */
+const api={
+ async add(r){if(sb){const{error}=await sb.from('meetups').insert(r);if(error)throw error;await sbLoad()}else if(db)await db.collection('meetups').doc(r.id).set(r);else{S.meets.push(r);render()}},
+ async patch(id,p){if(sb){const{error}=await sb.from('meetups').update(p).eq('id',id);if(error)throw error;await sbLoad()}else if(db)await db.collection('meetups').doc(id).update(p);else{Object.assign(byId(id),p);render()}},
+ async del(id){if(sb){const{error}=await sb.from('meetups').delete().eq('id',id);if(error)throw error;await sbLoad()}else if(db)await db.collection('meetups').doc(id).delete();else{S.meets=S.meets.filter(x=>x.id!==id);render()}},
+ async say(mid,msg){if(sb){const{error}=await sb.from('messages').insert({...msg,meetup_id:mid});if(error)throw error;await sbMsgs(mid)}
+  else if(db)await db.collection('meetups/'+mid+'/messages').doc(msg.id).set(msg);
+  else{(localMsgs[mid]=localMsgs[mid]||[]).push(msg);saveLocal();S.msgs=localMsgs[mid].slice();render()}}};
+function openChat(id){S.chatId=id;S.msgs=[];if(msgUnsub){try{msgUnsub()}catch(e){}msgUnsub=null}if(!id)return;
+ if(sb){sbMsgs(id).catch(()=>{});const iv=setInterval(()=>sbMsgs(id).catch(()=>{}),4000);msgUnsub=()=>clearInterval(iv)}
+ else if(db){msgUnsub=db.collection('meetups/'+id+'/messages').onSnapshot(sn=>{S.msgs=sn.docs.map(d=>d.data());if(S.screen==='chat'&&S.chatId===id)refresh()},()=>{})}
+ else S.msgs=(localMsgs[id]||[]).slice()}
+async function sbMsgs(id){const{data,error}=await sb.from('messages').select('*').eq('meetup_id',id).order('created_at',{ascending:true}).limit(300);if(error)throw error;
+ const n=JSON.stringify(data);if(n!==S._lastMsgs){S._lastMsgs=n;S.msgs=data||[];if(S.screen==='chat'&&S.chatId===id)refresh()}}
+/* ---------- 1 온보딩 ---------- */
+function vOnb(){const up=upcoming().filter(m=>relDay(occ(m).start)==='오늘');const ppl=up.reduce((a,m)=>a+members(m).length,0);const d=S.draft;
+return`<div class="onb">
+ <div class="top"><span class="logo">${ic('밥')}공강메이트</span><button class="skip" id="skip">건너뛰기</button></div>
+ <div class="hero"><div ${P(3)}><h2>혼밥이 싫은 건<br>너만이 아니에요</h2><p>같은 학교 학생끼리, 공강 시간에 딱 한 끼만.</p></div>
+  <svg viewBox="0 0 310 112" aria-hidden="true"><ellipse cx="155" cy="96" rx="120" ry="12" fill="#fff" opacity=".25"/>
+   <rect x="70" y="62" width="170" height="14" rx="7" fill="#fff"/><rect x="92" y="76" width="8" height="26" fill="#fff" opacity=".8"/><rect x="210" y="76" width="8" height="26" fill="#fff" opacity=".8"/>
+   <ellipse cx="120" cy="60" rx="20" ry="6" fill="#FFE0D2"/><ellipse cx="190" cy="60" rx="20" ry="6" fill="#FFE0D2"/><path d="M112 50c0-6 6-6 6-12M128 50c0-6 6-6 6-12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>
+   <circle cx="58" cy="44" r="16" fill="#1B1F3B"/><path d="M38 76c2-14 10-20 20-20s18 6 20 20z" fill="#1B1F3B"/>
+   <circle cx="252" cy="44" r="16" fill="#38BDF8"/><path d="M232 76c2-14 10-20 20-20s18 6 20 20z" fill="#38BDF8"/>
+   <circle cx="155" cy="20" r="14" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 5"/><text x="155" y="26" font-size="16" font-weight="800" fill="#fff" text-anchor="middle" font-family="Pretendard,sans-serif">+</text></svg></div>
+ <div class="vcard">
+  <label class="fld"><span>학번 또는 학교 웹메일</span><div class="row"><div class="suffix"><input class="inp" id="sid" inputmode="email" autocomplete="username" placeholder="202312045" value="${esc(d.sid||'')}"><em>@itc.ac.kr</em></div><button class="btn" id="sendOtp">인증번호 받기</button></div></label>
+  <label class="fld"><span>학과</span><select class="inp" id="dept">${DEPTS.map(x=>`<option ${x===d.dept?'selected':''}>${x}</option>`).join('')}</select></label>
+  <div class="fld"><span>6자리 인증번호</span><div class="otp" id="otp">${Array.from({length:6},(_,i)=>`<input class="inp" inputmode="numeric" maxlength="1" aria-label="인증번호 ${i+1}번째 자리" ${S.otp?'':'disabled'}>`).join('')}</div><p class="msg" id="omsg"></p></div>
+ </div>
+ <div class="pi" ${P(2)}><b>${ppl}</b><div>명이 오늘 공강메이트로 ${up.length}개 모임에 함께하고 있어요.</div></div>
+ <div class="pi" ${P(5)}><b style="color:var(--ok)">✓</b><div>학교 메일 인증을 마친 재학생만 참여해요. 모임 장소도 교내 공개 장소만 고를 수 있어요.</div></div>
+ <div class="foot"></div></div>`}
+function bindOnb(){
+ $('#skip').onclick=()=>{S.me=demoUser();saveLocal();toast('테스트 계정 202312045@itc.ac.kr 로 로그인했어요');go('home')};
+ $('#sendOtp').onclick=async()=>{const raw=$('#sid').value.trim();S.draft.sid=raw;S.draft.dept=$('#dept').value;const m=$('#omsg');m.className='msg';
+  const email=raw.includes('@')?raw:raw+'@itc.ac.kr';
+  if(!/^[^@\s]+@itc\.ac\.kr$/i.test(email)){m.className='msg err';m.textContent='학교 웹메일(@itc.ac.kr)이나 학번만 입력할 수 있어요.';return}
+  const t=Date.now();S.reqs=S.reqs.filter(x=>t-x<60e3);if(S.reqs.length>=3){m.className='msg err';m.textContent='인증번호 요청이 너무 많아요. 1분 뒤에 다시 시도해 주세요.';return}S.reqs.push(t);
+  if(sb){const b=$('#sendOtp');b.disabled=true;m.textContent='인증번호를 보내는 중…';
+   try{const{error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(error)throw error;S.otp={email,real:true};m.className='msg ok';m.textContent=`${email} 으로 6자리 인증번호를 보냈어요.`}
+   catch(e){m.className='msg err';m.textContent=/rate|limit|429/i.test(String(e&&e.message||e))?'인증 메일 발송 한도를 넘었어요. 잠시 뒤 다시 시도하거나 건너뛰기를 눌러 주세요.':'인증 메일을 보내지 못했어요. 네트워크를 확인해 주세요.';b.disabled=false;return}b.disabled=false}
+  else{S.otp={email,code:String(Math.floor(100000+Math.random()*900000))};m.className='msg ok';m.textContent=`${email} 으로 보냈어요. (데모: 실제 메일 대신 인증번호 ${S.otp.code})`}
+  document.querySelectorAll('#otp input').forEach(i=>i.disabled=false);$('#otp input').focus()};
+ const box=[...document.querySelectorAll('#otp input')];
+ box.forEach((el,i)=>{el.oninput=()=>{el.value=el.value.replace(/\D/g,'').slice(-1);if(el.value&&box[i+1])box[i+1].focus();check()};
+  el.onkeydown=e=>{if(e.key==='Backspace'&&!el.value&&box[i-1])box[i-1].focus()};
+  el.onpaste=e=>{const v=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(v){e.preventDefault();v.split('').forEach((c,j)=>box[j]&&(box[j].value=c));check()}}});
+ function check(){const v=box.map(b=>b.value).join('');if(v.length<6)return;const m=$('#omsg');
+  if(S.otp&&S.otp.real){const em=S.otp.email;m.className='msg';m.textContent='확인 중…';
+   sb.auth.verifyOtp({email:em,token:v,type:'email'}).then(({error})=>{if(error)throw error;login(em)}).catch(()=>{m.className='msg err';m.textContent='인증번호가 맞지 않거나 만료됐어요. 다시 받아 주세요.';box.forEach(b=>b.value='');box[0].focus()});return}
+  if(S.otp&&v===S.otp.code)login(S.otp.email);else{m.className='msg err';m.textContent='인증번호가 맞지 않아요. 다시 확인해 주세요.';box.forEach(b=>b.value='');box[0].focus()}}
+ function login(email){const sid=email.split('@')[0];const yy=/^\d{4}/.test(sid)?sid.slice(2,4):'';const dept=$('#dept').value;
+  S.me={email,sid,dept,nick:dept+(yy?` ${yy}학번`:''),verified:true};S.otp=null;saveLocal();toast('재학생 인증 완료! 오늘 공강 같이 보내요');go('home')}}
+/* ---------- 2 홈 ---------- */
+function mcard(m,i){const{start}=occ(m);const ms=members(m),cap=Number(m.capacity)||4,left=cap-ms.length;const soon=start-Date.now()<90*6e4;
+ return`<button class="mt ${left<=0?'full':''}" data-open="${esc(m.id)}" style="--cc:${CATS[m.category]||'#FF6B3D'}">
+  <div class="tm"><b>${hm(start)}</b><small>${esc(until(start))}</small></div>
+  <div class="cd"><div class="t1"><span class="cat">${esc(m.category)}</span>${isIn(m)?'<span class="bdg ok">참여 중</span>':''}</div>
+   <div class="ti">${esc(m.title)}</div><div class="pl">${esc(m.campus_zone)} · ${Number(m.duration_min)||60}분</div>
+   <div class="ft"><span ${i===0?P(2):''}>${avStack(m)}</span><span class="left ${left===1||soon&&left>0?'hot':''}" ${i===0?P(4):''}>${left<=0?'마감':left===1?'1자리 남음':`${left}자리 남음`}</span></div></div></button>`}
+function vHome(onlyMine){const all=onlyMine?mine():upcoming();const list=S.cat==='전체'?all:all.filter(m=>m.category===S.cat);
+ const today=upcoming().filter(m=>relDay(occ(m).start)==='오늘');const ppl=today.reduce((a,m)=>a+members(m).length,0);
+ const now=new Date();const g={};list.forEach(m=>{const s=occ(m).start;const k=s-Date.now()<90*6e4?'곧 시작':relDay(s);(g[k]=g[k]||[]).push(m)});
+ let idx=0;
+ return`<div class="hhd"><div class="r1"><h3>${onlyMine?'내 모임':'오늘 공강 있어요?'}</h3><span class="now">${relDay(now)} ${hm(now)}</span></div>
+  <div class="chips">${['전체',...Object.keys(CATS)].map(c=>`<button class="chip ${S.cat===c?'on':''}" data-cat="${c}">${c}</button>`).join('')}</div></div>
+ ${onlyMine?'':`<div class="pulse" ${P(2)}><span class="dot ${S.mode==='live'?'live':'mock'}"></span><div>오늘 모임 <b>${today.length}</b>개 · <b>${ppl}</b>명 참여 중</div></div>`}
+ ${S.mode==='loading'?'<div class="empty">모임을 불러오는 중…</div>':list.length?Object.entries(g).map(([k,ms])=>`<div class="grp">${k==='곧 시작'?'<span style="color:var(--main)">●</span>':''}${k}<small>${ms.length}개</small></div><div class="tl">${ms.map(m=>mcard(m,idx++)).join('')}</div>`).join(''):
+  `<div class="empty"><b>${onlyMine?'아직 참여한 모임이 없어요':'이 시간대엔 모임이 없어요'}</b>${onlyMine?'홈에서 마음에 드는 모임의 빈자리에 들어가 보세요.':'직접 열어 보세요. 첫 모임이 제일 빨리 차요.'}</div>`}
+ <p class="sample">${S.mode==='live'?'매일 같은 시각에 반복되는 초기 모임 6개와 그 참여자는 시연용 샘플이에요':'목업 모드 · 샘플 데이터로 보여주고 있어요'}</p>`}
+/* ---------- 3 상세 ---------- */
+function vDetail(){const m=byId(S.sel);if(!m)return`<div class="hd"><button class="ib" data-go="home" aria-label="뒤로">${ic('back')}</button><h3>모임</h3></div><div class="empty"><b>모임을 찾을 수 없어요</b>취소되었거나 아직 불러오는 중이에요.</div>`;
+ const{start}=occ(m);const ms=members(m),cap=Number(m.capacity)||4,left=cap-ms.length,inn=isIn(m),host=m.host_id===uid,done=ended(m);
+ const cc=CATS[m.category]||'#FF6B3D';const near=Math.abs(start-Date.now())<=30*6e4||(Date.now()>start&&!done);const meRow=ms.find(x=>x.id===uid);
+ return`<div style="--cc:${cc}"><div class="dtop"><button class="ib" data-go="home" aria-label="뒤로">${ic('back')}</button>
+  <svg class="deco" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6">${I[m.category]||''}</svg>
+  <h2>${esc(m.title)}</h2><div class="when">${relDay(start)} ${hm(start)} · ${Number(m.duration_min)||60}분 · ${esc(m.campus_zone)}</div></div>
+ <div class="seats" ${P(2)}><div class="st"><b>${ms.length}<span style="color:var(--sub);font-weight:500"> / ${cap}명</span></b><b style="font-size:15px"><em>${left<=0?'자리 마감':`${left}자리 남음`}</em></b></div>
+  <div class="sg">${ms.map(p=>`<div class="seat">${av(p)}<span>${p.id===uid?'나':esc(p.dept||p.nick)}</span></div>`).join('')}${Array.from({length:Math.max(0,cap-ms.length)},()=>`<div class="seat"><span class="av empty">+</span><span>빈자리</span></div>`).join('')}</div>
+  ${!done&&left>0?`<div class="cdn" ${P(4)}>⏳ <div>시작까지 <b id="cd" data-t="${start.getTime()}">--</b>${left===1?' · 마지막 한 자리예요':''}</div></div>`:''}</div>
+ <div class="box"><div class="host">${av({id:m.host_id,nick:m.host_name,dept:m.host_name})}<div><div class="nm">${esc(m.host_name)} <span class="bdg ver">✓ 재학생</span></div><div class="sb">모임장${m.host_id==='seed'?' · 시연용 샘플':''}</div></div></div>
+  <div class="chipw" style="margin-top:12px">${(Array.isArray(m.mood_tags)?m.mood_tags:[]).map(t=>`<span class="bdg gr">${esc(t)}</span>`).join('')}</div>
+  <p class="desc">${esc(m.description||'')}</p></div>
+ <div class="box"><h5>만나는 곳 · ${esc(m.campus_zone)}</h5>${zmap(m.campus_zone)}</div>
+ <div class="box faq" ${P(5)}><h5>처음이라 이런 게 걱정돼요</h5>
+  <details><summary>모르는 사람이랑 어색하면 어떡해요?</summary><p>모임마다 분위기 태그가 있어요. "조용히 집중", "빨리 먹고 헤어져요"처럼 부담 없는 모임부터 골라 보세요.</p></details>
+  <details><summary>노쇼하면요?</summary><p>모임 시간 전후 30분 안에 "도착 체크인"을 누르면 출석률에 반영돼요. 프로필에서 서로의 출석률을 볼 수 있어요.</p></details>
+  <details><summary>안전한가요?</summary><p>학교 웹메일 인증을 마친 재학생만 참여하고, 장소는 학생식당·도서관 같은 교내 공개 장소로만 정할 수 있어요.</p></details>
+  <details><summary>못 가게 되면요?</summary><p>시작 전에 "참여 취소"를 누르면 자리가 바로 비어서 다른 사람이 들어올 수 있어요. 단톡방에 한마디 남겨 주면 더 좋아요.</p></details></div>
+ <div style="height:8px"></div>
+ <div class="cta">${done?`<button class="btn ghost" disabled>끝난 모임이에요</button>`:inn?`${near&&meRow&&!meRow.in?`<button class="btn sky" id="checkin">${ic('pin')}도착 체크인</button>`:`<button class="btn ghost" id="leave">${host?'모임 닫기':'참여 취소'}</button>`}<button class="btn" data-chatgo="${esc(m.id)}">${ic('chat')}단톡방</button>`
+  :left>0?`<button class="btn" id="join">빈자리에 들어가기</button>`:`<button class="btn ghost" disabled>자리가 다 찼어요</button>`}</div></div>`}
+function zmap(z){const pos={'도서관 1층':[70,44],'학생식당':[150,36],'학생회관 카페':[150,70],'7호관 라운지':[252,50],'체육관':[258,100],'정문 앞':[44,112],'후문 거리':[200,118]};
+ return`<svg class="zmap" viewBox="0 0 320 140" role="img" aria-label="캠퍼스 모임 장소 지도"><rect width="320" height="140" rx="12" fill="var(--app)"/><path d="M20 128C90 108 160 122 300 96" stroke="var(--line)" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M70 46L150 38 252 52M150 38V70" stroke="var(--line)" stroke-width="8" fill="none" stroke-linecap="round"/>
+ ${Object.entries(pos).map(([k,[x,y]])=>{const on=k===z;return`<circle cx="${x}" cy="${y}" r="${on?11:6}" fill="${on?'#FF6B3D':'#38BDF8'}" opacity="${on?1:.55}"/>${on?`<circle cx="${x}" cy="${y}" r="18" fill="#FF6B3D" opacity=".18"/>`:''}<text x="${x}" y="${y+(y>90?-15:24)}" font-size="${on?12:10}" font-weight="${on?800:500}" fill="${on?'var(--ink)':'var(--sub)'}" text-anchor="middle" font-family="Pretendard,sans-serif">${k}</text>`}).join('')}</svg>`}
+function bindDetail(){const m=byId(S.sel);if(!m)return;const o=occ(m).on;
+ const j=$('#join');j&&(j.onclick=async()=>{j.disabled=true;const raw=Array.isArray(m.members)?m.members:[];if(members(m).length>=(Number(m.capacity)||4)){toast('방금 자리가 다 찼어요');render();return}
+  const me={id:uid,nick:S.me.nick,dept:S.me.dept};if(o)me.on=o;
+  try{await api.patch(m.id,{members:[...raw.filter(x=>x.id!==uid||(o&&x.on!==o)),me]});await api.say(m.id,sysMsg(`${S.me.nick}님이 들어왔어요`,o));toast('빈자리에 쏙! 단톡방에서 인사해 보세요');render()}catch(e){j.disabled=false;toast(errText(e))}});
+ const l=$('#leave');l&&(l.onclick=async()=>{if(l.dataset.arm!=='1'){l.dataset.arm='1';l.textContent=m.host_id===uid?'정말 닫을까요?':'정말 취소할까요?';return}
+  try{if(m.host_id===uid&&!m.daily_time){await api.del(m.id);toast('모임을 닫았어요');go('home');return}
+   await api.patch(m.id,{members:(m.members||[]).filter(x=>!(x.id===uid&&(!o||x.on===o)))});await api.say(m.id,sysMsg(`${S.me.nick}님이 참여를 취소했어요`,o));toast('참여를 취소했어요. 자리가 다시 열렸어요');render()}catch(e){toast(errText(e))}});
+ const c=$('#checkin');c&&(c.onclick=async()=>{try{await api.patch(m.id,{members:(m.members||[]).map(x=>x.id===uid&&(!o||x.on===o)?{...x,in:true}:x)});await api.say(m.id,sysMsg(`${S.me.nick}님 도착 체크인 ✓`,o));toast('체크인 완료! 출석률에 반영됐어요');render()}catch(e){toast(errText(e))}})}
+const errText=e=>/permission|denied|forbidden/i.test(String(e&&e.message||e))?'이 계정은 쓰기 권한이 없어요. 아티팩트 소유자에게 권한을 요청해 주세요.':'저장하지 못했어요. 네트워크를 확인해 주세요.';
+const sysMsg=(text,on)=>({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),author_id:'sys',author_name:'',dept:'',text,on_date:on||'',created_at:new Date().toISOString()});
+/* ---------- 4 모임 열기 ---------- */
+function vMake(){const d=S.draft;const days=[0,1].map(n=>{const x=new Date();x.setDate(x.getDate()+n);return x});const di=d.day||0;
+ const slots=[];for(let h=8;h<=20;h++)for(const mi of[0,30])slots.push(`${pad(h)}:${pad(mi)}`);const nowM=new Date().getHours()*60+new Date().getMinutes();
+ return`<div class="hd"><h3>모임 열기</h3></div><form class="form" id="mf" novalidate>
+ <div class="pre" ${P(1)}><b>오늘 누군가는 당신 덕분에 혼밥을 피해요</b><span>시간과 장소만 정하면 끝. 나머지는 빈자리가 알아서 채워요.</span></div>
+ <div class="fld"><span>어떤 모임?</span><div class="chipw">${Object.keys(CATS).map(c=>`<button type="button" class="chip ${d.category===c?'on':''}" data-mc="${c}">${c}</button>`).join('')}</div></div>
+ <label class="fld"><span>제목</span><input class="inp" id="mt" maxlength="40" placeholder="예) 학식 같이 먹을 사람, 오늘 돈까스래요" value="${esc(d.title||'')}"></label>
+ <div class="fld"><span>언제?</span><div class="chips" style="margin-bottom:8px">${days.map((x,i)=>`<button type="button" class="chip ${di===i?'on':''}" data-day="${i}">${i?'내일':'오늘'} ${x.getMonth()+1}/${x.getDate()}</button>`).join('')}</div>
+  <div class="slots">${slots.map(s=>{const[h,mi]=s.split(':').map(Number);const past=di===0&&h*60+mi<=nowM;return`<button type="button" data-sl="${s}" class="${d.time===s?'on':''}" ${past?'disabled':''}>${s}</button>`}).join('')}</div></div>
+ <div class="fld"><span>어디서? (교내 공개 장소만)</span><div class="chipw" ${P(5)}>${ZONES.map(z=>`<button type="button" class="chip ${d.zone===z?'on':''}" data-mz="${z}">${z}</button>`).join('')}</div></div>
+ <div class="grid2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+  <div class="fld"><span>인원 (나 포함)</span><div class="step"><button type="button" id="cm" aria-label="인원 줄이기">−</button><b>${d.cap}</b><button type="button" id="cp" aria-label="인원 늘리기">＋</button></div></div>
+  <label class="fld"><span>시간</span><select class="inp" id="du">${[30,40,60,90,120].map(x=>`<option value="${x}" ${Number(d.dur||60)===x?'selected':''}>${x}분</option>`).join('')}</select></label></div>
+ <div class="fld"><span>분위기 (여러 개 가능)</span><div class="chipw">${MOODS.map(t=>`<button type="button" class="chip ${d.moods.includes(t)?'on':''}" data-md="${t}">${t}</button>`).join('')}</div></div>
+ <label class="fld"><span>한마디</span><textarea class="inp" id="ds" maxlength="300" placeholder="어디서 만날지, 무엇을 챙기면 좋을지 적어 주세요.">${esc(d.desc||'')}</textarea></label>
+ <p class="prev">모임장 표시: <b>${esc(S.me?.nick||'')}</b> · 재학생 배지와 함께 보여요</p><p class="msg err" id="fmsg"></p>
+ <button class="btn" id="msub">${S.mode==='live'?'모임 열기':'모임 열기 (목업 모드)'}</button></form>`}
+function bindMake(){const d=S.draft;const keep=()=>{d.title=$('#mt').value;d.desc=$('#ds').value;d.dur=Number($('#du').value)};const re=f=>()=>{keep();f();render()};
+ document.querySelectorAll('[data-mc]').forEach(b=>b.onclick=re(()=>d.category=b.dataset.mc));
+ document.querySelectorAll('[data-day]').forEach(b=>b.onclick=re(()=>{d.day=Number(b.dataset.day);d.time=''}));
+ document.querySelectorAll('[data-sl]').forEach(b=>b.onclick=re(()=>d.time=b.dataset.sl));
+ document.querySelectorAll('[data-mz]').forEach(b=>b.onclick=re(()=>d.zone=b.dataset.mz));
+ document.querySelectorAll('[data-md]').forEach(b=>b.onclick=re(()=>{const t=b.dataset.md;d.moods=d.moods.includes(t)?d.moods.filter(x=>x!==t):[...d.moods,t]}));
+ $('#cm').onclick=re(()=>d.cap=Math.max(2,d.cap-1));$('#cp').onclick=re(()=>d.cap=Math.min(6,d.cap+1));
+ $('#mf').onsubmit=async e=>{e.preventDefault();keep();const m=$('#fmsg');
+  const miss=[!d.category&&'모임 종류',!d.title?.trim()&&'제목',!d.time&&'시간',!d.zone&&'장소'].filter(Boolean);if(miss.length){m.textContent=miss.join(', ')+'을(를) 정해 주세요.';return}
+  const st=new Date();st.setDate(st.getDate()+(d.day||0));const[h,mi]=d.time.split(':').map(Number);st.setHours(h,mi,0,0);
+  if(st<Date.now()){m.textContent='이미 지난 시간이에요. 다른 시간을 골라 주세요.';return}
+  const id='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const row={id,title:d.title.trim(),category:d.category,campus_zone:d.zone,start_at:st.toISOString(),daily_time:null,duration_min:d.dur||60,capacity:d.cap,host_name:S.me.nick,host_id:uid,mood_tags:d.moods,description:(d.desc||'').trim(),members:[{id:uid,nick:S.me.nick,dept:S.me.dept}],created_at:new Date().toISOString()};
+  $('#msub').disabled=true;
+  try{await api.add(row);await api.say(id,sysMsg(`${S.me.nick}님이 모임을 열었어요`,''));S.draft={cap:4,moods:[]};toast('모임을 열었어요! 홈 타임라인에 바로 올라갔어요');S.cat='전체';go('detail',{id})}
+  catch(err){$('#msub').disabled=false;m.textContent=errText(err)}}}
+/* ---------- 5 단톡방 ---------- */
+function vChat(){if(!S.chatId){const ms=mine();return`<div class="hd"><h3>단톡방</h3></div>${ms.length?ms.map(m=>{const s=occ(m).start;return`<button class="crow" data-chatgo="${esc(m.id)}" style="--cc:${CATS[m.category]}"><span class="ic">${ic(m.category)}</span><div class="tx"><b>${esc(m.title)}</b><span>${relDay(s)} ${hm(s)} · ${esc(m.campus_zone)} · ${members(m).length}명</span></div>${avStack(m,3)}</button>`}).join(''):`<div class="empty"><b>참여 중인 모임이 없어요</b>모임에 들어가면 참여자끼리 단톡방이 열려요.</div>`}`}
+ const m=byId(S.chatId);if(!m)return`<div class="hd"><button class="ib" data-go="chat" aria-label="뒤로">${ic('back')}</button><h3>단톡방</h3></div><div class="empty"><b>모임을 찾을 수 없어요</b></div>`;
+ const o=occ(m).on;const list=S.msgs.filter(x=>!o||!x.on_date||x.on_date===o).sort((a,b)=>(a.created_at||'').localeCompare(b.created_at||''));const s=occ(m).start;let prev='';
+ return`<div class="chat"><div class="hd"><button class="ib" data-go="chat" aria-label="단톡방 목록">${ic('back')}</button><h3 style="font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.title)}</h3><span style="color:var(--sub);font-size:14px">${members(m).length}</span></div>
+ <button class="cinfo" data-open="${esc(m.id)}"><span>${relDay(s)} ${hm(s)} · ${esc(m.campus_zone)}</span>${avStack(m,4)}</button>
+ <div class="msgs"><div class="sys">재학생 인증 계정끼리의 단톡방이에요. 교내 공개 장소에서 만나요.</div>
+ ${list.map(x=>{if(x.author_id==='sys'){prev='';return`<div class="sys">${esc(x.text)}</div>`}const me=x.author_id===uid;const head=!me&&prev!==x.author_id;prev=x.author_id;
+  return`${head?`<div class="who">${esc(x.author_name)}</div>`:''}<div class="mrow ${me?'me':'you'}">${!me?(head?av({id:x.author_id,nick:x.author_name,dept:x.dept}):'<span style="width:28px;flex:none"></span>'):''}<div class="bub">${esc(x.text)}</div></div>`}).join('')}</div>
+ <div class="quick" ${P(5)}>${['자리 잡았어요!','5분 늦어요 🙏','도착했어요','어디쯤이세요?','오늘 못 가요 ㅠ'].map(q=>`<button data-q="${q}">${q}</button>`).join('')}</div>
+ <form class="compose" id="cf"><input class="inp" id="cmsg" placeholder="메시지 보내기" autocomplete="off" aria-label="메시지" maxlength="300"><button class="send" aria-label="보내기">${ic('send')}</button></form></div>`}
+function bindChat(){if(!S.chatId)return;const m=byId(S.chatId);if(!m)return;const sc=$('#view');sc.scrollTop=sc.scrollHeight;
+ const send=async t=>{t=t.trim();if(!t)return;const msg={...sysMsg(t,occ(m).on),author_id:uid,author_name:S.me.nick,dept:S.me.dept};try{await api.say(m.id,msg);if(db&&!sb){S.msgs=[...S.msgs.filter(x=>x.id!==msg.id),msg];render()}}catch(e){toast(errText(e))}};
+ $('#cf').onsubmit=e=>{e.preventDefault();const v=$('#cmsg').value;$('#cmsg').value='';send(v)};
+ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>send(b.dataset.q))}
+/* ---------- 6 프로필 ---------- */
+function stats(){const joined=S.meets.filter(m=>(m.members||[]).some(x=>x.id===uid));
+ const past=[];S.meets.forEach(m=>(m.members||[]).forEach(x=>{if(x.id!==uid)return;const st=m.daily_time?(()=>{const[h,mi]=m.daily_time.split(':').map(Number);const d=new Date((x.on||dstr(new Date()))+'T00:00:00');d.setHours(h,mi);return d})():new Date(m.start_at);
+  if(st.getTime()+(m.duration_min||60)*6e4<Date.now())past.push({m,x,st})}));
+ const att=past.filter(p=>p.x.in).length;const rate=past.length?Math.round(att/past.length*100):null;
+ const friends=new Set();joined.forEach(m=>members(m).forEach(p=>p.id!==uid&&friends.add(p.id)));
+ const hosted=S.meets.filter(m=>m.host_id===uid).length;
+ const temp=Math.min(99,36.5+att*1.2+hosted*0.8+Math.min(5,friends.size*0.3)-(past.length-att)*1.5);
+ return{joined,past,att,rate,friends:friends.size,hosted,temp:Math.round(temp*10)/10}}
+function vProfile(){const me=S.me||demoUser();const t=stats();const up=mine();
+ return`<div class="hd"><h3>MY</h3></div>
+ <div class="pf">${av({id:uid,nick:me.nick,dept:me.dept})}<div><h2>${esc(me.nick)}</h2><div class="em">${esc(me.email)}</div><div class="bs"><span class="bdg ver">✓ 재학생 인증</span><span class="bdg gr">${esc(me.dept)}</span></div></div></div>
+ <div class="temp" ${P(5)}><div class="t"><div><div style="font-size:13px;color:var(--sub)">매너 온도</div><span class="big">${t.temp.toFixed(1)}°</span></div><div class="rate"><div style="font-size:13px;color:var(--sub)">출석률</div><b>${t.rate==null?'—':t.rate+'%'}</b></div></div>
+  <div class="bar"><i style="width:${Math.max(4,Math.min(100,(t.temp-30)/30*100))}%"></i></div>
+  <ul><li><span>시작 온도</span><span>36.5°</span></li><li><span>도착 체크인 ${t.att}회</span><span>+${(t.att*1.2).toFixed(1)}°</span></li><li><span>모임 연 횟수 ${t.hosted}회</span><span>+${(t.hosted*0.8).toFixed(1)}°</span></li><li><span>체크인 없이 지난 모임 ${t.past.length-t.att}회</span><span>−${((t.past.length-t.att)*1.5).toFixed(1)}°</span></li></ul></div>
+ <div class="stats"><div><b>${t.joined.length}</b><span>참여한 모임</span></div><div><b>${t.friends}</b><span>함께한 사람</span></div><div><b>${t.hosted}</b><span>연 모임</span></div></div>
+ <div class="sec">다가오는 내 모임</div><div class="hist">${up.length?up.map(m=>{const s=occ(m).start;return`<button class="hrow" data-open="${esc(m.id)}" style="--cc:${CATS[m.category]}"><span class="ic">${ic(m.category)}</span><div class="tx"><b>${esc(m.title)}</b><span>${relDay(s)} ${hm(s)} · ${esc(m.campus_zone)}${m.host_id===uid?' · 모임장':''}</span></div></button>`}).join(''):'<div class="empty" style="padding:16px">예정된 모임이 없어요.</div>'}</div>
+ <div class="set"><button id="psy2"><span>설득 심리학 레이어 표시</span><span class="tog" aria-pressed="${S.psy}"></span></button><button id="out"><span style="color:#D9342B">로그아웃</span><span></span></button></div>`}
+function bindProfile(){$('#psy2').onclick=()=>setPsy(!S.psy);$('#out').onclick=()=>{S.me=null;saveLocal();go('onb')}}
+/* ---------- 렌더 ---------- */
+function tick(){const e=$('#cd');if(!e)return;const s=Math.max(0,Math.floor((Number(e.dataset.t)-Date.now())/1e3));e.textContent=s?`${Math.floor(s/3600)?Math.floor(s/3600)+'시간 ':''}${pad(Math.floor(s%3600/60))}분 ${pad(s%60)}초`:'지금 진행 중'}
+function render(){const v=$('#view'),s=S.screen;
+ v.innerHTML=s==='onb'?vOnb():s==='home'?vHome():s==='mine'?vHome(true):s==='detail'?vDetail():s==='make'?vMake():s==='chat'?vChat():vProfile();
+ ({onb:bindOnb,detail:bindDetail,make:bindMake,chat:bindChat,profile:bindProfile}[s]||(()=>{}))();
+ tabs();tick();document.querySelectorAll('#jump button').forEach(b=>b.classList.toggle('on',b.dataset.j===(s==='mine'?'home':s)))}
+function refresh(){const a=document.activeElement;if(a&&a.closest&&a.closest('#view')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&S.screen!=='chat')return;if(S.screen==='make')return;
+ if(S.screen==='chat'&&a&&a.id==='cmsg'){const v=a.value;render();const n=$('#cmsg');n.value=v;n.focus();return}render()}
+function setPsy(on){S.psy=on;$('#phone').classList.toggle('psy',on);$('#psyT').setAttribute('aria-pressed',on);document.querySelectorAll('#psy2 .tog').forEach(t=>t.setAttribute('aria-pressed',on))}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='chat')openChat(null);go(g.dataset.go);return}
+ const o=e.target.closest('[data-open]');if(o){go('detail',{id:o.dataset.open});return}
+ const c=e.target.closest('[data-cat]');if(c){S.cat=c.dataset.cat;render();return}
+ const ch=e.target.closest('[data-chatgo]');if(ch){go('chat',{chat:ch.dataset.chatgo});return}});
+$('#jump').innerHTML=SCREENS.map(([k,n],i)=>`<button data-j="${k}"><b>${i+1}</b>${n}</button>`).join('');
+$('#jump').onclick=e=>{const b=e.target.closest('[data-j]');if(b)go(b.dataset.j,{fromJump:true})};
+$('#psyT').onclick=()=>setPsy(!S.psy);
+setInterval(()=>{tick();const d=new Date();$('#clock').textContent=d.getHours()+':'+pad(d.getMinutes())},1000);
+setInterval(()=>{if(['home','mine'].includes(S.screen))refresh()},30000);
+/* ---------- 데이터 연결 ---------- */
+function setMode(m,txt){S.mode=m;$('#dbDot').className='dot '+(m==='live'?'live':m==='mock'?'mock':'');$('#dbTxt').textContent=txt;render()}
+function mock(why){if(unsub){try{unsub()}catch(e){}unsub=null}db=null;sb=null;S.meets=MOCK.map(x=>JSON.parse(JSON.stringify(x)));setMode('mock','목업 모드 · '+why)}
+const norm=x=>({...x,members:Array.isArray(x.members)?x.members:[],mood_tags:Array.isArray(x.mood_tags)?x.mood_tags:[]});
+async function sbLoad(){const{data,error}=await sb.from('meetups').select('*').limit(300);if(error)throw error;
+ S.meets=(data||[]).filter(x=>x&&x.title).map(norm);if(S.mode!=='live')setMode('live','Supabase 실시간 DB 연결됨 · 친구가 연 모임도 바로 보여요');else refresh()}
+const loadJs=u=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+render();
+(async()=>{let to=setTimeout(()=>{if(S.mode==='loading')mock('DB 응답이 늦어 샘플 데이터로 보여줘요')},10000);
+ const sbOn=/^https:\/\//.test(SUPABASE_URL)&&!/^YOUR/.test(SUPABASE_ANON_KEY)&&SUPABASE_ANON_KEY.length>20;
+ if(sbOn){try{await loadJs('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+   sb=window.supabase.createClient(SUPABASE_URL.trim(),SUPABASE_ANON_KEY.trim());await sbLoad();clearTimeout(to);
+   try{sb.channel('meetups-feed').on('postgres_changes',{event:'*',schema:'public',table:'meetups'},()=>sbLoad().catch(()=>{})).subscribe()}catch(e){}
+   setInterval(()=>sbLoad().catch(()=>{}),15000);return}
+  catch(e){clearTimeout(to);mock('Supabase 연결 실패 · URL·키와 SQL 실행 여부를 확인해 주세요');return}}
+ try{const cl=window.claude;if(!cl||!cl.use){clearTimeout(to);mock('Supabase 키를 넣으면 실제 DB로 바뀌어요');return}
+  const d=await cl.use('db');if(!d){clearTimeout(to);mock('로그인한 claude.ai 뷰어에서만 공유 DB가 열려요');return}db=d;
+  const u=await cl.use('user');try{const id=u?await u.id():null;if(id)uid=id}catch(e){}
+  unsub=db.collection('meetups').onSnapshot(sn=>{clearTimeout(to);S.meets=sn.docs.map(x=>{const r={...x.data()};r.id=r.id||x.id;return norm(r)}).filter(x=>x.title);
+   if(S.mode!=='live')setMode('live','실시간 공유 DB 연결됨 · 친구가 연 모임도 바로 보여요');else refresh()},()=>{clearTimeout(to);mock('공유 DB를 읽지 못했어요')})}
+ catch(e){clearTimeout(to);mock('공유 DB 연결 오류')}})();
+}
+</script>
+</body>
+</html>
